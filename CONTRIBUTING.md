@@ -35,6 +35,33 @@ To work on FreeRDP, the desktop scripts fetch the [pinned FreeRDP source](lab/fr
 - **Windows** — Run `./scripts/desktop.ps1 -Run` from PowerShell 7. The default toolchain prefix is `C:\Strawberry\c`. Use `-Toolchain` to override it. Check [the DLL list](scripts/desktop.ps1) if using another distribution. Use `-Stage` instead of `-Run` to prepare a separate copy while the client is open.
 - **Linux and macOS** — Run `bash scripts/desktop.sh`. Use `bash scripts/native.sh` to build only the adapter. Set `OPENSSL_ROOT_DIR` if needed. On macOS the script also checks Homebrew for `openssl@3`.
 
+## Desktop identity
+
+Edit [app/Cargo.toml](app/Cargo.toml) to change the package version, repository or the values in `[package.metadata.desktop]`. The build uses these values for the Windows resources and AppUserModelID, the macOS bundle and the Linux desktop entry and window identity. The updater and packaging scripts read the same product name and update destinations.
+
+Keep the storage namespace in [identity.rs](app/src/identity.rs) stable. Existing profiles, workspace files and saved credentials depend on it. Changing it requires a data migration.
+
+To inspect the local files, use `./scripts/desktop.ps1 -Stage` on Windows or `bash scripts/desktop.sh --stage` on Linux and macOS (Python 3.9 or newer). The output is under `dist/*-next`. These builds use local runtime dependencies. The macOS app uses an ad hoc signature for testing. Staging never publishes a release.
+
+## Prepare signed updates locally
+
+Run the staging command for your platform first. Use a new output directory for each version. The following commands build the archive on its native system. Use the actual architecture in the path. For Linux, install `squashfs-tools` and `patchelf`, then set `APPIMAGE_RUNTIME` to a trusted, checksum-verified [type 2 runtime](https://github.com/AppImage/type2-runtime) for that architecture.
+
+```sh
+# Windows x64
+python scripts/update-artifacts.py dist/updates --windows dist/windows-x64-next
+# Linux x64
+python3 scripts/update-artifacts.py dist/updates --linux dist/linux-x86_64-next --runtime "$APPIMAGE_RUNTIME"
+# macOS Apple Silicon
+python3 scripts/update-artifacts.py dist/updates --macos dist/macos-aarch64-next/zRemoteClient.app
+```
+
+Put `THIRD-PARTY-NOTICES.txt` in the platform staging directory under `dist` before packaging. On macOS this file sits next to the staged app. The macOS packager copies native dependencies, signs the local bundle ad hoc and runs the headless adapter check. Review third-party licenses and notices for every platform before distributing.
+
+Collect the final archives on the signing machine. Sign each archive with the project's local key using `./scripts/sign-update.ps1 -Artifact <package> -TauriJs <path-to-tauri.js>` in PowerShell 7 on Windows. The signer requires a compatible Tauri CLI with `--app-version`. Keep private keys outside the repository and off build hosts.
+
+Run `python scripts/update-artifacts.py dist/updates` from a checkout with cached Cargo dependencies. It verifies the files and their `.sig` sidecars with the client's own verifier before writing `SHA256SUMS`, `dizt-updates.json` and, for stable releases, `latest.json`. Match the expected platforms and keep the signed bytes unchanged. These commands work locally and do not upload anything.
+
 ## Check a change
 
 ```sh

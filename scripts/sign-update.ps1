@@ -11,8 +11,10 @@ if (!$IsWindows) { throw 'Use the Tauri signer with your CI secret on non-Window
 $package=Get-Item -LiteralPath $Artifact
 $cli=Get-Item -LiteralPath $TauriJs
 if ($cli.Name -ne 'tauri.js') {throw 'Expected the official @tauri-apps/cli/tauri.js'}
-$version=(Select-String -LiteralPath "$PSScriptRoot\..\app\Cargo.toml" -Pattern '^version = "([^"]+)"$').Matches[0].Groups[1].Value
-if (!$version -or $package.Name -cnotmatch ('^zRemoteClient-'+[regex]::Escape($version)+'-(windows-(x86_64|aarch64)\.zip|linux-(x86_64|aarch64)\.AppImage|darwin-(x86_64|aarch64)\.app\.tar\.gz)$')) {
+$desktop = & "$PSScriptRoot\desktop-metadata.ps1"
+$version = $desktop.version
+$prefix = [regex]::Escape("$($desktop.metadata.desktop.'product-name')-$version")
+if (!$version -or $package.Name -cnotmatch ('^'+$prefix+'-(windows-(x86_64|aarch64)\.zip|linux-(x86_64|aarch64)\.AppImage|darwin-(x86_64|aarch64)\.app\.tar\.gz)$')) {
     throw 'Check package version, OS and architecture.'
 }
 $pub=(Get-Content -Raw -LiteralPath "$PSScriptRoot\..\app\assets\updates.pub").Trim()

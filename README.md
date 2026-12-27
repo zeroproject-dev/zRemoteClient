@@ -6,7 +6,8 @@
   Cliente RDP de escritorio con pestañas independientes y mosaicos que puedes guardar.
 </p>
 <p align="center">
-  <a href="https://dizt.zro.li/p/zero/zremoteclient"><strong>Descargar para Windows x64</strong></a> ·
+  <a href="https://dizt.zro.li/p/zero/zremoteclient"><strong>Descargar en Dizt</strong></a> ·
+  <a href="https://github.com/zeroproject-dev/zRemoteClient/releases/latest">GitHub Releases</a> ·
   <a href="#compilar-desde-el-código-fuente">Compilar</a> ·
   <a href="CHANGELOG.md">Cambios</a> ·
   <a href="README.en.md">English</a>
@@ -16,7 +17,7 @@
 
 ## Primeros pasos
 
-[Descarga la versión estable 0.1.0 en Dizt](https://dizt.zro.li/p/zero/zremoteclient), extrae el ZIP completo y abre `zRemoteClient.exe`. Conserva las DLL junto al ejecutable. El [registro de cambios](CHANGELOG.md) incluye la suma SHA-256 del paquete.
+[Descarga la versión estable 0.2.0 en Dizt](https://dizt.zro.li/p/zero/zremoteclient) para Windows x64, Linux x64 o macOS con Apple Silicon. Las [sumas SHA-256](https://github.com/zeroproject-dev/zRemoteClient/releases/download/v0.2.0/SHA256SUMS) corresponden a los archivos de ambas fuentes.
 
 1. Pulsa **Nueva conexión** e introduce el equipo y el usuario, o arrastra un archivo `.rdp` a la ventana. Antes de recordar una excepción de certificado, comprueba la huella con el administrador del equipo.
 2. Pulsa **+** para abrir otro perfil. En **Mosaico**, arrastra los separadores para ajustar el tamaño o intercambia dos escritorios arrastrando la cabecera de un panel sobre el otro.
@@ -48,9 +49,15 @@ Desde la carpeta del cliente en Windows, elige una de estas formas de abrir una 
 
 El ejecutable `zremoteclient` acepta los mismos argumentos en Linux y macOS. Un destino nuevo o un archivo `.rdp` abre el formulario de conexión. El cliente puede consultar una contraseña guardada en el almacén del sistema. La línea de comandos no acepta contraseñas.
 
-## Compilar desde el código fuente
+## Instalación y actualizaciones
 
-El código actual corresponde a **0.2.0 en desarrollo**. Incluye actualizaciones firmadas en paquetes compatibles. La versión 0.1.0 requiere una primera actualización manual.
+Para pasar de **0.1.0 a 0.2.0**, instala el paquete manualmente una vez. Usa una carpeta en la que puedas escribir. En Windows extrae el ZIP completo y abre `zRemoteClient.exe`. En Linux da permiso de ejecución a la AppImage. En macOS extrae la aplicación del archivo `.app.tar.gz`.
+
+Estos paquetes se preparan sin certificados comerciales. Windows y macOS pueden mostrar advertencias o impedir la apertura. Comprueba el origen del archivo y su SHA-256 antes de abrirlo. Si tu equipo bloquea la instalación, respeta la política de seguridad del sistema.
+
+En **Configuración → Actualizaciones** puedes elegir cuándo buscar, descargar e instalar. La aplicación verifica los paquetes con la [clave pública de Zero](app/assets/updates.pub) y espera a que cierres el cliente para instalarlos. Consulta primero Dizt y, en el canal estable, puede recurrir a GitHub Releases si falla la conexión.
+
+## Compilar desde el código fuente
 
 Instala [Rust estable](https://rustup.rs/) y las [dependencias de tu plataforma](CONTRIBUTING.md#build-requirements). Para probar IronRDP, abre una terminal en la raíz del proyecto desde una sesión gráfica y ejecuta el siguiente comando.
 

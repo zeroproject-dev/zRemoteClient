@@ -17,17 +17,23 @@ case "$platform" in
     artifact="$prefix/zrc-adapter.dylib"
     extra=(-dynamiclib -fPIC -Wl,-rpath,@loader_path/lib)
     if [[ -z "${OPENSSL_ROOT_DIR:-}" ]] && command -v brew >/dev/null 2>&1; then
-      OPENSSL_ROOT_DIR=$(brew --prefix openssl@3 2>/dev/null || true)
+      OPENSSL_ROOT_DIR=$(pkg-config --variable=prefix openssl 2>/dev/null || brew --prefix openssl@3 2>/dev/null || true)
     fi
     if [[ -n "${OPENSSL_ROOT_DIR:-}" ]]; then
       export OPENSSL_ROOT_DIR
       export PKG_CONFIG_PATH="$OPENSSL_ROOT_DIR/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
     fi
+    # FreeRDP includes <opus/opus.h>. Homebrew's Cflags point inside that directory.
+    if pkg-config --exists opus; then
+      export CPATH="$(pkg-config --variable=includedir opus)${CPATH:+:$CPATH}"
+      export LIBRARY_PATH="$(pkg-config --variable=libdir opus)${LIBRARY_PATH:+:$LIBRARY_PATH}"
+    fi
     ;;
   Linux)
     alsa=ON
     artifact="$prefix/zrc-adapter.so"
-    extra=(-shared -fPIC -Wl,-rpath,"$prefix/lib")
+    # Resolve the development prefix and staged usr/bin relative to the adapter.
+    extra=(-shared -fPIC '-Wl,-rpath,$ORIGIN/lib:$ORIGIN/../lib')
     ;;
   *) echo 'Use Linux or macOS for this build' >&2; exit 2 ;;
 esac

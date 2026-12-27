@@ -1,13 +1,11 @@
 //! Only signed updater artifacts can reach the installer. Direct downloads
 //! (including the original 0.1.0 ZIP) are never update candidates.
+use super::signing::{self, MAX_PACKAGE, PUBLIC_KEY};
 use super::{Channel, VERSION};
-use anyhow::{Context, Result, bail, ensure};
-use base64::{Engine, engine::general_purpose::STANDARD};
-use minisign_verify::{PublicKey, Signature};
+use anyhow::{Context, Result, ensure};
 use reqwest::{Client, StatusCode, Url};
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::{
     fs::File,
     io::{Read, Write},
@@ -15,13 +13,12 @@ use std::{
     time::Duration,
 };
 
-const PUBLIC_KEY: &str = include_str!("../../assets/updates.pub");
 #[cfg(test)]
 #[path = "feed_tests.rs"]
 pub(super) mod tests;
-const REPO: &str = "zeroproject-dev/zRemoteClient";
+const REPO: &str = env!("ZRC_GITHUB");
+const DIZT: &str = env!("ZRC_DIZT");
 const MAX_MANIFEST: u64 = 128 * 1024;
-const MAX_PACKAGE: u64 = 256 * 1024 * 1024;
 const ARCH: &str = std::env::consts::ARCH;
 const OS: &str = std::env::consts::OS;
 
@@ -92,7 +89,12 @@ fn target() -> String {
     format!("{os}-{ARCH}")
 }
 pub(super) fn filename(version: &str) -> String {
-    format!("zRemoteClient-{version}-{}.{}", target(), format().1)
+    format!(
+        "{}-{version}-{}.{}",
+        crate::identity::PRODUCT,
+        target(),
+        format().1
+    )
 }
 
 fn candidate(version: &str, channel: Channel) -> Result<bool> {
@@ -100,29 +102,6 @@ fn candidate(version: &str, channel: Channel) -> Result<bool> {
     let v = Version::parse(version)?;
     ensure!(v.build.is_empty() && (channel != Channel::Stable || v.pre.is_empty()));
     Ok(v > Version::parse(VERSION)?)
-}
-fn decoded(s: &str) -> Result<String> {
-    ensure!(s.len() <= 8192);
-    Ok(String::from_utf8(STANDARD.decode(s.trim())?)?)
-}
-fn signature(encoded: &str, version: &str) -> Result<Signature> {
-    let sig = Signature::decode(&decoded(encoded)?)?;
-    let mut fields = sig.trusted_comment().split('\t');
-    let file = filename(version);
-    let mut found_file = false;
-    let mut found_version = false;
-    for field in &mut fields {
-        if let Some(v) = field.strip_prefix("version:") {
-            ensure!(!found_version && v == version);
-            found_version = true;
-        }
-        if let Some(f) = field.strip_prefix("file:") {
-            ensure!(!found_file && f == file);
-            found_file = true;
-        }
-    }
-    ensure!(found_file && found_version);
-    Ok(sig)
 }
 fn check_url(link: &str, source: Source, version: &str, digest: Option<&str>) -> Result<()> {
     let url = Url::parse(link)?;
@@ -198,7 +177,7 @@ fn parse(data: &[u8], source: Source, channel: Channel) -> Result<Option<Release
         }
     };
     check_url(&link.url, source, &version, digest.as_deref())?;
-    signature(&link.signature, &version)?;
+    signing::signature(&link.signature, &filename(&version), &version)?;
     let notes = m
         .notes
         .unwrap_or_default()
@@ -228,7 +207,7 @@ fn endpoint(source: Source, channel: Channel) -> String {
     match source {
         Source::Dizt => {
             let mut url = format!(
-                "https://dizt.zro.li/api/v1/updates/zero/zremoteclient/{}/{OS}/{ARCH}/{VERSION}?format={}",
+                "https://dizt.zro.li/api/v1/updates/{DIZT}/{}/{OS}/{ARCH}/{VERSION}?format={}",
                 channel.id(),
                 format().0
             );
@@ -244,7 +223,7 @@ fn client(source: Source) -> Result<Client, Failure> {
     use reqwest::redirect::Policy;
     Client::builder()
         .https_only(true)
-        .user_agent(concat!("zRemoteClient/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!(env!("ZRC_PRODUCT"), "/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(7))
         .read_timeout(Duration::from_secs(15))
         .redirect(Policy::custom(move |attempt| {
@@ -392,31 +371,17 @@ impl Release {
     pub(super) fn verify(&self, reader: impl Read) -> Result<()> {
         self.verify_with(reader, PUBLIC_KEY)
     }
-    fn verify_with(&self, mut reader: impl Read, key: &str) -> Result<()> {
+    fn verify_with(&self, reader: impl Read, key: &str) -> Result<()> {
         ensure!(candidate(&self.version, self.channel)?);
-        let sig = signature(&self.signature, &self.version)?;
-        let pk = PublicKey::decode(&decoded(key)?)?;
-        let mut verifier = pk.verify_stream(&sig)?;
-        let mut hash = Sha256::new();
-        let mut total = 0;
-        let mut buf = [0; 32768];
-        loop {
-            let n = reader.read(&mut buf)?;
-            if n == 0 {
-                break;
-            }
-            total += n as u64;
-            if total > MAX_PACKAGE {
-                bail!("size")
-            }
-            verifier.update(&buf[..n]);
-            hash.update(&buf[..n]);
-        }
-        ensure!(total > 0 && self.size.is_none_or(|n| n == total));
-        verifier.finalize()?;
-        if let Some(expected) = &self.digest {
-            ensure!(*expected == format!("sha256:{:x}", hash.finalize()))
-        }
+        let (size, digest) = signing::verify(
+            reader,
+            key,
+            &self.signature,
+            &filename(&self.version),
+            &self.version,
+        )?;
+        ensure!(self.size.is_none_or(|n| n == size));
+        ensure!(self.digest.as_ref().is_none_or(|d| *d == digest));
         Ok(())
     }
 }

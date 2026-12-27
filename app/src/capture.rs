@@ -33,7 +33,10 @@ fn folder() -> Result<PathBuf> {
         );
     }
     let base = directories::BaseDirs::new().context("home")?;
-    Ok(base.home_dir().join("zRemoteClient").join("Captures"))
+    Ok(base
+        .home_dir()
+        .join(crate::identity::STORAGE)
+        .join("Captures"))
 }
 fn destination(dir: &Path, ext: &str) -> Result<(PathBuf, File)> {
     std::fs::create_dir_all(dir)?;

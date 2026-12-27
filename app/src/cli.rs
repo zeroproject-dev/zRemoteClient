@@ -2,8 +2,10 @@
 //! Passwords and certificate exceptions are never command-line options.
 use super::*;
 
-const USAGE: &str =
-    "zRemoteClient /v:host[:port] [/u:user] [/f] [--tls]  ·  --profile \"name\"  ·  file.rdp";
+const USAGE: &str = concat!(
+    env!("ZRC_PRODUCT"),
+    " /v:host[:port] [/u:user] [/f] [--tls]  ·  --profile \"name\"  ·  file.rdp"
+);
 
 enum Target {
     Saved(usize),

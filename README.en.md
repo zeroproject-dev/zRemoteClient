@@ -6,7 +6,8 @@
   A desktop RDP client with detachable tabs and saved grid layouts.
 </p>
 <p align="center">
-  <a href="https://dizt.zro.li/p/zero/zremoteclient"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://dizt.zro.li/p/zero/zremoteclient"><strong>Download from Dizt</strong></a> ·
+  <a href="https://github.com/zeroproject-dev/zRemoteClient/releases/latest">GitHub Releases</a> ·
   <a href="#build-from-source">Build</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="README.md">Español</a>
@@ -16,7 +17,7 @@
 
 ## Get started
 
-[Download the stable 0.1.0 release from Dizt](https://dizt.zro.li/p/zero/zremoteclient), extract the entire ZIP and open `zRemoteClient.exe`. Keep the DLLs next to the executable. The [changelog](CHANGELOG.md) includes the SHA-256 checksum.
+[Download stable version 0.2.0 from Dizt](https://dizt.zro.li/p/zero/zremoteclient) for Windows x64, Linux x64 or macOS on Apple Silicon. The [SHA-256 checksums](https://github.com/zeroproject-dev/zRemoteClient/releases/download/v0.2.0/SHA256SUMS) apply to both download sources.
 
 1. Select **New connection** and enter the host and username, or drag an `.rdp` file onto the window. Check the certificate fingerprint with the host administrator before saving an exception.
 2. Click **+** to open another profile. In **Grid**, drag a divider to resize the desktops or drop one panel header onto another to swap them.
@@ -48,9 +49,15 @@ From the client directory on Windows, use one of the following commands.
 
 On Linux and macOS, `zremoteclient` accepts the same arguments. A new destination or an `.rdp` file opens the connection form. The client can retrieve a saved password from the system credential store. The CLI rejects password arguments.
 
-## Build from source
+## Installation and updates
 
-The current source is **0.2.0 in development**. It adds signed updates for supported packages. Upgrading from 0.1.0 requires a manual download.
+**Upgrading from 0.1.0 to 0.2.0** requires a one-time manual installation. Choose a writable folder. On Windows, extract the entire ZIP and open `zRemoteClient.exe`. On Linux, make the AppImage executable. On macOS, extract the app from the `.app.tar.gz` archive.
+
+These builds use no commercial signing certificates. Windows and macOS may display a warning or block the app. Check the source and SHA-256 checksum before opening a download. If your device blocks installation, follow its security policy.
+
+**Settings → Updates** controls when the client checks, downloads and installs updates. The app verifies packages with [Zero's public key](app/assets/updates.pub) and waits for the client to exit before installing them. It checks Dizt first. On the stable channel, it can fall back to GitHub Releases during a network outage.
+
+## Build from source
 
 Install [stable Rust](https://rustup.rs/) and the [platform dependencies](CONTRIBUTING.md#build-requirements). To try IronRDP, run this command from the repository root in a graphical session.
 

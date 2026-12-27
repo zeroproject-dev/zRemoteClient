@@ -56,6 +56,10 @@ pub fn failure(reason: &str) -> std::borrow::Cow<'_, str> {
 fn translate(source: &str) -> &str {
     match source {
         "Actualizaciones" => "Updates",
+        "Si macOS requiere autorización, puedes descargar la actualización e instalarla manualmente." => {
+            "If macOS requires approval, you can download and install the update manually."
+        }
+        "Abrir página de descargas" => "Open downloads page",
         "Actualizaciones administradas externamente" => "Externally managed updates",
         "Las descargas no interrumpen tus sesiones" => "Downloads keep your sessions connected",
         "Comprobando actualizaciones…" => "Checking for updates…",

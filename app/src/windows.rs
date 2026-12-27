@@ -21,6 +21,11 @@ pub(super) struct Drag {
 
 pub(super) fn settings() -> window::Settings {
     window::Settings {
+        #[cfg(target_os = "linux")]
+        platform_specific: window::settings::PlatformSpecific {
+            application_id: identity::ID.into(),
+            ..Default::default()
+        },
         icon: Some(
             window::icon::from_rgba(
                 include_bytes!(concat!(env!("OUT_DIR"), "/window.rgba")).to_vec(),
@@ -131,8 +136,8 @@ impl App {
 
     pub fn title(&self, id: window::Id) -> String {
         self.windows.get(&id).and_then(App::active).map_or_else(
-            || "zRemoteClient".into(),
-            |t| format!("{} · zRemoteClient", t.profile.name),
+            || identity::PRODUCT.into(),
+            |t| format!("{} · {}", t.profile.name, identity::PRODUCT),
         )
     }
 

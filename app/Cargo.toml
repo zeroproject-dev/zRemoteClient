@@ -2,9 +2,19 @@
 name = "zremoteclient"
 version = "0.2.0"
 description = "Native multi-session RDP client with detachable tabs and saved workspaces"
+repository = "https://github.com/zeroproject-dev/zRemoteClient"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[package.metadata.desktop]
+identifier = "bo.zero.zremoteclient"
+product-name = "zRemoteClient"
+brand = "Zero"
+icon = "assets/zRemoteClient-Mosaico.svg"
+copyright-year = 2026
+file-description = "Remote Desktop Client"
+dizt-project = "zero/zremoteclient"
 
 [features]
 test-desktop = ["windows-sys/Win32_System_StationsAndDesktops","ironrdp-rdpsnd-native/loopback-test","dep:ironrdp-server","dep:ironrdp-egfx","dep:ironrdp-displaycontrol","dep:tokio-rustls","dep:rcgen","dep:async-trait","dep:png","dep:rpassword"]
@@ -13,6 +23,8 @@ test-desktop = ["windows-sys/Win32_System_StationsAndDesktops","ironrdp-rdpsnd-n
 resvg = { version = "0.45.1", default-features = false }
 ico = "0.5"
 embed-resource = "3"
+toml = "1"
+png = "0.18"
 
 [dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }

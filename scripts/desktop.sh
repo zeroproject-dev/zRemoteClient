@@ -13,4 +13,10 @@ else
   export LD_LIBRARY_PATH="$LAB_ROOT/$tag/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi
 test -f "$ZRC_ADAPTER"
-exec cargo run --locked --profile lab -p zremoteclient -- "$@"
+if [[ ${1:-} == --stage ]]; then
+  # Use Cargo's actual output paths, including a custom CARGO_TARGET_DIR.
+  cargo build --locked --profile lab --message-format=json-render-diagnostics |
+    python3 scripts/stage-desktop.py "$ZRC_ADAPTER"
+  exit
+fi
+exec cargo run --locked --profile lab -- "$@"

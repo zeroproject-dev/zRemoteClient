@@ -18,6 +18,8 @@ $previousOutput=$env:ZRC_TEST_OUTPUT
 $previousAdapter=$env:ZRC_ADAPTER
 Push-Location -LiteralPath "$PSScriptRoot\.."
 try {
+    $package = & "$PSScriptRoot\desktop-metadata.ps1"
+    $product = $package.metadata.desktop.'product-name'
     $env:CARGO_TARGET_DIR=Join-Path $Root 'cargo'
     $native=Join-Path $Root 'native'
     $adapter=Get-Item -LiteralPath "$native\zrc-adapter.dll" -ErrorAction SilentlyContinue
@@ -30,9 +32,9 @@ try {
     $destination=Join-Path (Get-Location) $distribution
     if ($Verify) {
         $destination=Join-Path $Root 'test-desktop'
-        cargo build --locked --profile lab -p zremoteclient --features test-desktop
+        cargo build --locked --profile lab -p $package.name --features test-desktop
     } else {
-        cargo build --locked --profile lab -p zremoteclient
+        cargo build --locked --profile lab -p $package.name
     }
     New-Item -Path $destination -ItemType Directory -Force | Out-Null
     # Use the x64 redistributable from the build tools, never an arbitrary
@@ -55,10 +57,16 @@ try {
     foreach($name in 'libcrypto-3-x64__.dll','libssl-3-x64__.dll','libgcc_s_seh-1.dll','libwinpthread-1.dll','zlib1__.dll') {
         Copy-Item -LiteralPath (Join-Path "$Toolchain\bin" $name) -Destination $destination -Force
     }
-    $exe=Join-Path $destination 'zRemoteClient.exe'
-    Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR\lab\zremoteclient.exe" -Destination $exe -Force
+    $exe=Join-Path $destination "$product.exe"
+    $built = Get-Item -LiteralPath "$env:CARGO_TARGET_DIR\lab\$($package.name).exe"
+    $info = $built.VersionInfo
+    if ($info.ProductName -cne $product -or $info.CompanyName -cne $package.metadata.desktop.brand -or
+        $info.ProductVersion -cne $package.version -or $info.OriginalFilename -cne "$product.exe") {
+        throw 'The executable version information does not match the desktop manifest.'
+    }
+    Copy-Item -LiteralPath $built.FullName -Destination $exe -Force
     if (!$Verify) {
-        Set-Content -LiteralPath "$destination\zRemoteClient.portable" -Value 'zRemoteClient' -Encoding ascii
+        Set-Content -LiteralPath "$destination\$product.portable" -Value $product -Encoding ascii
     }
     $env:ZRC_ADAPTER=$null
     if ($Verify) {

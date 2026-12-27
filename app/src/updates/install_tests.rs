@@ -1,13 +1,76 @@
 use super::*;
+#[cfg(target_os = "macos")]
+#[test]
+fn mac_accepts_ad_hoc_bundle_only_with_valid_identity_version_and_seal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let bundle = tmp.path().join(identity::MAC_BUNDLE);
+    let executable = bundle.join(identity::MAC_EXECUTABLE);
+    fs::create_dir_all(executable.parent().unwrap()).unwrap();
+    fs::copy(std::env::current_exe().unwrap(), &executable).unwrap();
+    let info = bundle.join("Contents/Info.plist");
+    let plist = include_str!(concat!(env!("OUT_DIR"), "/Info.plist"));
+    let sign = || {
+        assert!(
+            Command::new("/usr/bin/codesign")
+                .args(["--force", "--sign", "-", "--timestamp=none"])
+                .arg(&bundle)
+                .status()
+                .unwrap()
+                .success()
+        );
+    };
+    fs::write(&info, plist.replace(identity::ID, "invalid.example.app")).unwrap();
+    sign();
+    assert!(verify_bundle(&bundle, identity::VERSION).is_err());
+    fs::write(&info, plist).unwrap();
+    sign();
+    verify_bundle(&bundle, identity::VERSION).unwrap();
+    assert!(verify_bundle(&bundle, "99.99.99").is_err());
+    fs::write(&info, format!("{plist}\n")).unwrap();
+    assert!(verify_bundle(&bundle, identity::VERSION).is_err());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn mac_archive_rejects_links_and_other_bundles() {
+    for (name, kind) in [
+        ("Other.app/Contents/Info.plist", tar::EntryType::Regular),
+        (
+            "zRemoteClient.app/Contents/MacOS/link",
+            tar::EntryType::Symlink,
+        ),
+        (
+            "zRemoteClient.app/Contents/MacOS/link",
+            tar::EntryType::Link,
+        ),
+    ] {
+        let stream = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        let mut tar = tar::Builder::new(stream);
+        let mut header = tar::Header::new_gnu();
+        header.set_entry_type(kind);
+        header.set_mode(0o755);
+        header.set_size(0);
+        if !kind.is_file() {
+            header.set_link_name("other").unwrap();
+        }
+        tar.append_data(&mut header, name, std::io::empty())
+            .unwrap();
+        let bytes = tar.into_inner().unwrap().finish().unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        assert!(extract(&bytes, tmp.path(), tmp.path(), "0.3.0").is_err());
+        assert!(!tmp.path().join(name).exists());
+    }
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn appimage_rejects_non_images_and_preserves_executable_mode() {
     use std::os::unix::fs::PermissionsExt;
     let tmp = tempfile::tempdir().unwrap();
     let file = tmp.path().join("client.AppImage");
-    assert!(extract(b"not-an-image", &file, tmp.path()).is_err());
+    assert!(extract(b"not-an-image", &file, tmp.path(), "0.3.0").is_err());
     let data = b"\x7fELF\x02\x01\x01\0AI\x02";
-    let files = extract(data, &file, tmp.path()).unwrap();
+    let files = extract(data, &file, tmp.path(), "0.3.0").unwrap();
     assert_eq!(files, [PathBuf::from("client.AppImage")]);
     assert_eq!(
         fs::metadata(file).unwrap().permissions().mode() & 0o777,
@@ -72,7 +135,7 @@ fn never_extracts_unknown_or_escaping_paths() {
         let bytes = zip.finish().unwrap().into_inner();
         let tmp = tempfile::tempdir().unwrap();
         let stage = tempfile::tempdir_in(tmp.path()).unwrap();
-        assert!(extract(&bytes, tmp.path(), stage.path()).is_err());
+        assert!(extract(&bytes, tmp.path(), stage.path(), "0.3.0").is_err());
         assert!(!tmp.path().join("outside.exe").exists());
     }
 }

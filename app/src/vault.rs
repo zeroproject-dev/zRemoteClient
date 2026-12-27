@@ -30,7 +30,11 @@ pub fn key(p: &Profile) -> Option<String> {
     hash.update(p.target()?);
     hash.update([0]);
     hash.update(p.username.trim());
-    Some(format!("zRemoteClient/RDP/{:x}", hash.finalize()))
+    Some(format!(
+        "{}/RDP/{:x}",
+        crate::identity::STORAGE,
+        hash.finalize()
+    ))
 }
 
 pub use os::{delete, read, store};
@@ -176,9 +180,9 @@ mod os {
         let mut cmd = Command::new("/usr/bin/secret-tool");
         cmd.arg(op);
         if op == "store" {
-            cmd.arg("--label=zRemoteClient RDP");
+            cmd.arg(format!("--label={} RDP", crate::identity::PRODUCT));
         }
-        cmd.args(["application", "zRemoteClient", "profile", key])
+        cmd.args(["application", crate::identity::STORAGE, "profile", key])
             .stdin(Stdio::null())
             .stderr(Stdio::null())
             .stdout(Stdio::null());
@@ -220,7 +224,7 @@ mod os {
 mod os {
     use super::*;
     use security_framework::passwords::*;
-    const SERVICE: &str = "zRemoteClient";
+    const SERVICE: &str = crate::identity::STORAGE;
     pub fn store(key: &str, secret: &str) -> Result<()> {
         set_generic_password(SERVICE, key, secret.as_bytes()).map_err(|_| UNAVAILABLE)
     }
@@ -256,6 +260,24 @@ mod os {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn saved_profile_still_resolves_the_original_credential() {
+        // Local catalog fixture from before bundle IDs. No vault access is needed.
+        let profile: Profile = serde_json::from_str(
+            r#"{
+            "name":"Office","server":"DEMO.local","username":"lab","nla":true,
+            "credential_id":"0123456789abcdef0123456789abcdef"
+        }"#,
+        )
+        .unwrap();
+        assert_eq!(
+            key(&profile).as_deref(),
+            Some(
+                "zRemoteClient/RDP/28c8d0bf078adfe81cf0123d1fd0a28486784f0c548e9627cdd09b22cf80d06f"
+            )
+        );
+    }
+
     #[test]
     fn isolated_by_endpoint_account_and_authentication() {
         let mut p = Profile {

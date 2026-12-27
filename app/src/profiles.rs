@@ -1,6 +1,6 @@
 use crate::session::Profile;
 use anyhow::{Context, Result};
-use directories::{BaseDirs, ProjectDirs};
+use directories::BaseDirs;
 use std::{fs, path::PathBuf};
 
 pub fn file() -> Option<PathBuf> {
@@ -12,7 +12,7 @@ pub fn file() -> Option<PathBuf> {
         return std::env::var_os("ZRC_TEST_OUTPUT").map(|p| PathBuf::from(p).join("perfiles.json"));
     }
     Some(
-        ProjectDirs::from("", "", "zRemoteClient")?
+        crate::identity::directories()?
             .config_dir()
             .join("perfiles.json"),
     )

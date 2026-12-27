@@ -1,6 +1,7 @@
 //! One checker per application, not one per RDP connection/window.
 pub(super) mod feed;
 pub(super) mod install;
+mod signing;
 #[cfg(test)]
 mod tests;
 use crate::{App, Job, Message, Task};
@@ -12,7 +13,7 @@ use std::{
 };
 use tempfile::TempDir;
 
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub use crate::identity::VERSION;
 
 #[derive(Default, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -62,6 +63,8 @@ pub enum Action {
     Check,
     Download,
     Discard,
+    #[cfg(target_os = "macos")]
+    ManualDownload,
     Checked(u64, Result<Option<Release>, Failure>),
     Staged(u64, Result<(Release, Arc<TempDir>), Failure>),
 }
@@ -229,6 +232,23 @@ impl App {
                 }
             }
             Discard => u.invalidate(),
+            #[cfg(target_os = "macos")]
+            ManualDownload if u.state == State::PreviousFailed => {
+                // Only open a built-in distribution page after an explicit click.
+                let url = if cfg.github && cfg.channel == self::Channel::Stable {
+                    concat!(env!("CARGO_PKG_REPOSITORY"), "/releases")
+                } else {
+                    concat!("https://dizt.zro.li/p/", env!("ZRC_DIZT"))
+                };
+                if let Ok(mut child) = std::process::Command::new("/usr/bin/open").arg(url).spawn()
+                {
+                    std::thread::spawn(move || {
+                        let _ = child.wait();
+                    });
+                } else {
+                    u.state = State::Error(Failure::Disk);
+                }
+            }
             _ => {}
         }
         Task::none()

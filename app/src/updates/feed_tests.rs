@@ -1,5 +1,6 @@
 use super::*;
 use serde_json::json;
+use sha2::{Digest, Sha256};
 fn fixtures() -> serde_json::Value {
     serde_json::from_str(include_str!("fixtures.json")).unwrap()
 }
@@ -20,7 +21,6 @@ fn tauri_cli_fixture_requires_matching_signature_filename_and_version() {
     assert!(r.verify_with(b"fixture-v4".as_slice(), key).is_err());
     r.version = "0.4.0".into();
     assert!(r.verify_with(bytes, key).is_err());
-    assert!(PublicKey::decode(&decoded(PUBLIC_KEY).unwrap()).is_ok());
 }
 #[test]
 fn dizt_checks_target_size_and_digest_before_install() {

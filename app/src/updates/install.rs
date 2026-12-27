@@ -1,6 +1,8 @@
 //! A separate process waits for every client using this installation to exit.
 //! No PID termination, elevation, shell commands or instructions from the feed.
 use super::feed::Release;
+#[cfg(any(windows, target_os = "macos"))]
+use crate::identity;
 use anyhow::{Context, Result, bail, ensure};
 use std::{
     fs::{self, File},
@@ -28,7 +30,7 @@ fn target() -> Result<PathBuf> {
         ensure!(
             exe.parent()
                 .is_some_and(|p| p.join("zrc-adapter.dll").is_file()
-                    && p.join("zRemoteClient.portable").is_file())
+                    && p.join(identity::PORTABLE_MARKER).is_file())
         );
         Ok(exe)
     }
@@ -46,8 +48,8 @@ fn target() -> Result<PathBuf> {
     {
         let app = exe.ancestors().nth(3).context("bundle")?;
         ensure!(
-            app.ends_with("zRemoteClient.app")
-                && exe == app.join("Contents/MacOS/zremoteclient")
+            app.ends_with(identity::MAC_BUNDLE)
+                && exe == app.join(identity::MAC_EXECUTABLE)
                 && !app.join("Contents/_MASReceipt/receipt").exists()
         );
         Ok(app.to_owned())
@@ -138,7 +140,7 @@ fn runner() -> Result<PathBuf> {
     {
         // The worker cannot keep the old exe or the redistributable locked.
         let exe = target()?;
-        let cache = directories::ProjectDirs::from("", "", "zRemoteClient")
+        let cache = identity::directories()
             .context("cache")?
             .cache_dir()
             .join("updater")
@@ -192,8 +194,8 @@ fn worker() -> Result<()> {
     ensure!(
         dest.file_name().is_some_and(|s| s
             .to_string_lossy()
-            .eq_ignore_ascii_case("zRemoteClient.exe"))
-            && parent(&dest)?.join("zRemoteClient.portable").is_file()
+            .eq_ignore_ascii_case(identity::WINDOWS_EXE))
+            && parent(&dest)?.join(identity::PORTABLE_MARKER).is_file()
     );
     #[cfg(not(windows))]
     ensure!(target()? == dest);
@@ -210,9 +212,10 @@ fn worker() -> Result<()> {
     File::open(&payload)?
         .take(256 * 1024 * 1024 + 1)
         .read_to_end(&mut bytes)?;
-    r.verify(&bytes[..])?;
+    let verification = r.verify(&bytes[..]);
     let _ = fs::remove_file(&payload);
     let _ = fs::remove_dir(&stage);
+    verification?;
     let root = parent(&dest)?;
     let guard = lock(root)?;
     let deadline = Instant::now() + Duration::from_secs(25);
@@ -226,14 +229,14 @@ fn worker() -> Result<()> {
     let scratch = tempfile::Builder::new()
         .prefix(".zrc-swap-")
         .tempdir_in(root)?;
-    let files = extract(&bytes, &dest, scratch.path())?;
+    let files = extract(&bytes, &dest, scratch.path(), &r.version)?;
     drop(bytes);
     swap(root, scratch, &files, || probe(&dest, &r.version))
 }
 
 fn probe(dest: &Path, version: &str) -> Result<()> {
     #[cfg(target_os = "macos")]
-    let dest = &dest.join("Contents/MacOS/zremoteclient");
+    let dest = &dest.join(identity::MAC_EXECUTABLE);
     let mut child = quiet(dest).args([PROBE, version]).spawn()?;
     let deadline = Instant::now() + Duration::from_secs(20);
     loop {
@@ -292,7 +295,7 @@ fn swap(
 }
 
 #[cfg(windows)]
-fn extract(bytes: &[u8], _: &Path, dir: &Path) -> Result<Vec<PathBuf>> {
+fn extract(bytes: &[u8], _: &Path, dir: &Path, _: &str) -> Result<Vec<PathBuf>> {
     const FILES: &[&str] = &[
         "libcrypto-3-x64__.dll",
         "libssl-3-x64__.dll",
@@ -304,8 +307,8 @@ fn extract(bytes: &[u8], _: &Path, dir: &Path) -> Result<Vec<PathBuf>> {
         "zlib1__.dll",
         "vcruntime140.dll",
         "zrc-adapter.dll",
-        "zRemoteClient.portable",
-        "zRemoteClient.exe",
+        identity::PORTABLE_MARKER,
+        identity::WINDOWS_EXE,
     ];
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes))?;
     ensure!(zip.len() <= 16);
@@ -331,12 +334,12 @@ fn extract(bytes: &[u8], _: &Path, dir: &Path) -> Result<Vec<PathBuf>> {
         names.push(PathBuf::from(name));
     }
     ensure!(FILES.iter().all(|s| dir.join(s).is_file()));
-    names.sort_by_key(|x| x.ends_with("zRemoteClient.exe"));
+    names.sort_by_key(|x| x.ends_with(identity::WINDOWS_EXE));
     Ok(names)
 }
 
 #[cfg(target_os = "linux")]
-fn extract(bytes: &[u8], dest: &Path, dir: &Path) -> Result<Vec<PathBuf>> {
+fn extract(bytes: &[u8], dest: &Path, dir: &Path, _: &str) -> Result<Vec<PathBuf>> {
     use std::os::unix::fs::PermissionsExt;
     ensure!(bytes.starts_with(b"\x7fELF") && bytes.get(8..11) == Some(&b"AI\x02"[..]));
     let name = PathBuf::from(dest.file_name().context("filename")?);
@@ -348,9 +351,9 @@ fn extract(bytes: &[u8], dest: &Path, dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(vec![name])
 }
 #[cfg(target_os = "macos")]
-fn extract(bytes: &[u8], _: &Path, dir: &Path) -> Result<Vec<PathBuf>> {
+fn extract(bytes: &[u8], _: &Path, dir: &Path, version: &str) -> Result<Vec<PathBuf>> {
     use std::os::unix::fs::PermissionsExt;
-    let name = PathBuf::from("zRemoteClient.app");
+    let name = PathBuf::from(identity::MAC_BUNDLE);
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(bytes).take(1024 * 1024 * 1024));
     let mut left = 768 * 1024 * 1024u64;
     for (i, entry) in tar.entries()?.enumerate() {
@@ -381,25 +384,49 @@ fn extract(bytes: &[u8], _: &Path, dir: &Path) -> Result<Vec<PathBuf>> {
             0o644
         }))?;
     }
-    let bundle = dir.join(&name);
-    ensure!(bundle.join("Contents/MacOS/zremoteclient").is_file());
+    verify_bundle(&dir.join(&name), version)?;
+    Ok(vec![name])
+}
+
+// The signed archive authenticates the publisher. macOS also needs an intact
+// code signature, which can be ad hoc. Leave launch policy to the OS.
+#[cfg(target_os = "macos")]
+fn verify_bundle(bundle: &Path, version: &str) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let binary = fs::metadata(bundle.join(identity::MAC_EXECUTABLE))?;
+    ensure!(binary.is_file() && binary.permissions().mode() & 0o111 != 0);
+    ensure!(!bundle.join("Contents/_MASReceipt").try_exists()?);
+    let v = semver::Version::parse(version)?;
+    let numeric = format!("{}.{}.{}", v.major, v.minor, v.patch);
+    let info = bundle.join("Contents/Info.plist");
+    ensure!(fs::metadata(&info)?.len() <= 256 * 1024);
+    for (key, expected) in [
+        ("CFBundleIdentifier", identity::ID),
+        ("CFBundleExecutable", env!("CARGO_PKG_NAME")),
+        ("CFBundlePackageType", "APPL"),
+        ("CFBundleShortVersionString", &numeric),
+        ("CFBundleVersion", &numeric),
+    ] {
+        let value = Command::new("/usr/bin/plutil")
+            .args(["-extract", key, "raw", "-o", "-"])
+            .arg(&info)
+            .output()?;
+        ensure!(
+            value.status.success()
+                && std::str::from_utf8(&value.stdout)?.trim_end_matches('\n') == expected,
+            "Invalid {key}"
+        );
+    }
     ensure!(
         Command::new("/usr/bin/codesign")
             .args(["--verify", "--deep", "--strict"])
-            .arg(&bundle)
-            .status()?
-            .success()
-    );
-    ensure!(
-        Command::new("/usr/sbin/spctl")
-            .args(["--assess", "--type", "execute"])
             .arg(bundle)
             .status()?
             .success()
     );
-    Ok(vec![name])
+    Ok(())
 }
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-fn extract(_: &[u8], _: &Path, _: &Path) -> Result<Vec<PathBuf>> {
+fn extract(_: &[u8], _: &Path, _: &Path, _: &str) -> Result<Vec<PathBuf>> {
     bail!("unsupported")
 }

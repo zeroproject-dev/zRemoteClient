@@ -8076,6 +8076,7 @@ dependencies = [
  "time",
  "tokio",
  "tokio-rustls",
+ "toml",
  "windows-sys 0.61.2",
  "x11rb",
  "x509-parser",

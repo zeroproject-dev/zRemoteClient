@@ -44,6 +44,7 @@ use display::{Mode, Preferences};
 mod access;
 mod history;
 mod icons;
+mod identity;
 mod keys;
 mod native;
 mod paste;
@@ -191,7 +192,7 @@ enum Message {
 // Text input messages, especially the password, must not appear in debug logs.
 impl std::fmt::Debug for Message {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("zRemoteClient event")
+        f.write_str(concat!(env!("ZRC_PRODUCT"), " event"))
     }
 }
 
@@ -2132,6 +2133,10 @@ fn main() -> iced::Result {
         exercise::memory_servers();
         return Ok(());
     }
+    #[cfg(windows)]
+    if let Err(error) = identity::identify_process() {
+        eprintln!("AppUserModelID: {error}");
+    }
     let preferred = match std::env::consts::OS {
         "windows" => Some("dx12"),
         #[cfg(target_os = "linux")]
@@ -2161,6 +2166,7 @@ fn main() -> iced::Result {
             text_color: ui::colors().text,
         })
         .settings(iced::Settings {
+            id: Some(identity::ID.into()),
             default_text_size: iced::Pixels(14.),
             default_font: ui::NORMAL,
             ..Default::default()

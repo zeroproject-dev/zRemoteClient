@@ -129,7 +129,7 @@ fn logo(size: f32) -> El<'static> {
     svg(LOGO
         .get_or_init(|| {
             svg::Handle::from_memory(
-                include_bytes!("../assets/zRemoteClient-Mosaico.svg").as_slice(),
+                include_bytes!(concat!(env!("OUT_DIR"), "/icon.svg")).as_slice(),
             )
         })
         .clone())

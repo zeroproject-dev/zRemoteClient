@@ -1,1 +1,33 @@
+#pragma code_page(65001)
+#include "desktop.h"
 1 ICON "zremoteclient.ico"
+
+1 VERSIONINFO
+ FILEVERSION ZRC_VERSION_NUM
+ PRODUCTVERSION ZRC_VERSION_NUM
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS ZRC_FLAGS
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", ZRC_BRAND
+            VALUE "FileDescription", ZRC_DESCRIPTION
+            VALUE "FileVersion", ZRC_FILE_VERSION
+            VALUE "InternalName", ZRC_BINARY
+            VALUE "LegalCopyright", ZRC_COPYRIGHT
+            VALUE "OriginalFilename", ZRC_EXE
+            VALUE "ProductName", ZRC_PRODUCT
+            VALUE "ProductVersion", ZRC_VERSION
+            VALUE "AppUserModelID", ZRC_IDENTIFIER
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

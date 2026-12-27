@@ -55,6 +55,23 @@ pub(super) fn dialog<'a>(body: El<'a>, a: &App) -> El<'a> {
         if failed { colors().err } else { colors().text }
     )]
     .spacing(10);
+    #[cfg(target_os = "macos")]
+    if u.state == State::PreviousFailed {
+        content = content
+            .push(txt(tr("Si macOS requiere autorización, puedes descargar la actualización e instalarla manualmente."), 13, colors().muted))
+            .push(action("download", tr("Abrir página de descargas"), Updates(U::ManualDownload), colors().text, colors().raised));
+    }
+    if u.state == State::Ready {
+        let brand = env!("ZRC_BRAND");
+        content = content.push(txt(
+            localized_format!(
+                "Firma de actualización de {brand} verificada.",
+                "{brand} update signature verified."
+            ),
+            13,
+            colors().muted,
+        ));
+    }
     if let Some(r) = &u.release {
         let src = match r.source {
             Source::Dizt => "Dizt",

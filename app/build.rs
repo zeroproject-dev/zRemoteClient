@@ -1,6 +1,9 @@
 use resvg::{tiny_skia, usvg};
 use std::{env, fs, path::PathBuf};
 
+#[path = "build/desktop.rs"]
+mod desktop;
+
 // Render the original paths at each requested size. Both Iced and ICO expect
 // straight RGBA, while tiny-skia stores premultiplied pixels.
 fn render(tree: &usvg::Tree, side: u32) -> Vec<u8> {
@@ -19,10 +22,10 @@ fn render(tree: &usvg::Tree, side: u32) -> Vec<u8> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    const LOGO: &str = "assets/zRemoteClient-Mosaico.svg";
-    println!("cargo:rerun-if-changed={LOGO}");
-    let tree = usvg::Tree::from_data(&fs::read(LOGO)?, &usvg::Options::default())?;
+    println!("cargo:rerun-if-changed=Cargo.toml");
+    println!("cargo:rerun-if-changed=build/desktop.rs");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let tree = desktop::generate(&out)?;
     fs::write(out.join("window.rgba"), render(&tree, 128))?;
 
     if env::var("CARGO_CFG_TARGET_OS")? == "windows" {
