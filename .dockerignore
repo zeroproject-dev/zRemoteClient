@@ -1,0 +1,12 @@
+*
+!Cargo.toml
+!Cargo.lock
+!app/
+!app/**
+!lab/
+!lab/**
+!scripts/
+scripts/*
+!scripts/native.sh
+!scripts/lab-cups/
+!scripts/lab-cups/**

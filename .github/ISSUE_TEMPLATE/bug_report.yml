@@ -1,0 +1,47 @@
+name: Bug report / Informe de error
+description: Report a reproducible problem with the RDP client.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Spanish is welcome. For vulnerabilities, follow SECURITY.md.
+        Omite direcciones, nombres de equipo, credenciales, perfiles y capturas de sesiones reales.
+  - type: input
+    id: version
+    attributes:
+      label: Version and installation method / Versión e instalación
+      placeholder: "0.1.0 from Dizt, or a source commit"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Local OS and remote server / Sistema local y servidor remoto
+      placeholder: "Windows 11 → xrdp on Linux"
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: RDP engine / Motor RDP
+      options:
+        - IronRDP
+        - FreeRDP
+        - Both / Ambos
+        - Unknown or unrelated / Desconocido o no aplica
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Pasos para reproducir
+      description: Include the session layout, focus and relevant profile settings.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior / Resultado esperado y observado
+      description: Remove sensitive data from any error message.
+    validations:
+      required: true

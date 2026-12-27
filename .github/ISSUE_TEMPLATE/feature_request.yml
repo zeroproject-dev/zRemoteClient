@@ -1,0 +1,17 @@
+name: Feature request / Propuesta de mejora
+description: Suggest a change to a remote desktop workflow.
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do? / ¿Qué quieres conseguir?
+      description: Describe the current steps and where you get stuck. Use fictional examples.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired behavior / Comportamiento deseado
+      description: Mention the platform, engine or session layout if relevant.
+    validations:
+      required: true

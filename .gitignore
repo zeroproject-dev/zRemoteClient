@@ -1,0 +1,34 @@
+/target/
+/dist/
+/.lab/
+/results/private/
+
+# Local connection data and recordings
+*.rdp
+*.zrcsync
+/Captures/
+/perfiles.json
+/conexiones.json
+/connections.json
+/historial.json
+/certificados.json
+/interfaz.json
+/espacios.json
+/ultima-sesion.json
+/plantillas.json
+
+# Secrets and signing material. The updater verification key is public.
+.env
+.env.*
+!.env.example
+*.dpapi
+*.key
+*.p12
+*.pfx
+*.pem
+
+# Local tools
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

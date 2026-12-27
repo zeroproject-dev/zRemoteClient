@@ -1,0 +1,5 @@
+FROM zrc-lab:desktop
+RUN apt-get update && apt-get install -y --no-install-recommends xvfb xauth libxkbcommon-x11-0 libxkbcommon-dev libx11-xcb1 libxi6 libxcursor1 libxrandr2 libxinerama1 libxkbcommon0 libvulkan1 mesa-vulkan-drivers libegl1 libegl-mesa0 libgles2 fonts-dejavu-core
+RUN cargo build --locked --profile lab -p zremoteclient --features test-desktop -j 6
+ENV ZRC_TEST_OUTPUT=/tmp/zrc-ui
+CMD ["bash","-ec","read -r tag revision < lab/freerdp.lock; export XDG_RUNTIME_DIR=/tmp/xdg ZRC_ADAPTER=$LAB_ROOT/$tag/zrc-adapter.so LD_LIBRARY_PATH=$LAB_ROOT/$tag/lib; mkdir -p -m 700 /tmp/xdg; xvfb-run -a -s '-screen 0 1600x1000x24' target/lab/zremoteclient --verificar; cat $ZRC_TEST_OUTPUT/report.json; test $(grep -c 'true' $ZRC_TEST_OUTPUT/report.json) -eq 4"]

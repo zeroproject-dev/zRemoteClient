@@ -1,0 +1,22 @@
+[workspace]
+exclude = ["app/vendor/arboard", "app/vendor/ironrdp-tls", "app/vendor/ironrdp-rdpsnd-native", "app/vendor/ironrdp-client"]
+members = ["app", "lab/rdp", "lab/gpu"]
+default-members = ["app"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[profile.lab]
+inherits = "release"
+opt-level = 2
+debug = 0
+codegen-units = 16
+
+[patch.crates-io]
+arboard = { path = "app/vendor/arboard" }
+ironrdp-client = { path = "app/vendor/ironrdp-client" }
+ironrdp-rdpsnd-native = { path = "app/vendor/ironrdp-rdpsnd-native" }
+ironrdp-tls = { path = "app/vendor/ironrdp-tls" }

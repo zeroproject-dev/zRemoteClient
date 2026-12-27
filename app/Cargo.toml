@@ -1,0 +1,71 @@
+[package]
+name = "zremoteclient"
+version = "0.2.0"
+description = "Native multi-session RDP client with detachable tabs and saved workspaces"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+test-desktop = ["windows-sys/Win32_System_StationsAndDesktops","ironrdp-rdpsnd-native/loopback-test","dep:ironrdp-server","dep:ironrdp-egfx","dep:ironrdp-displaycontrol","dep:tokio-rustls","dep:rcgen","dep:async-trait","dep:png","dep:rpassword"]
+
+[build-dependencies]
+resvg = { version = "0.45.1", default-features = false }
+ico = "0.5"
+embed-resource = "3"
+
+[dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+semver = "1"
+base64 = "0.22"
+minisign-verify = "0.3.2"
+rpassword = { version = "7", optional = true }
+iced = { version = "=0.14.0", default-features = false, features = ["wgpu","x11","wayland","tokio","svg","crisp","advanced"] }
+anyhow = "1"
+arboard = { version = "=3.7.0", features = ["wayland-data-control"] }
+image = { version = "=0.25.10", default-features = false, features = ["bmp", "png", "jpeg"] }
+tempfile = "3"
+time = "0.3"
+bytemuck = "1"
+ironrdp-client = { version = "=0.3.0", features = ["rustls","clipboard","sound","rdpdr"] }
+ironrdp-rdpsnd = "=0.12.0"
+ironrdp-rdpsnd-native = "=0.10.0"
+ironrdp-cliprdr = "0.10.0"
+ironrdp-core = "0.3.1"
+ironrdp-tls = { version = "=0.3.2", features = ["check-peer-pin","rate-control"] }
+ironrdp-pdu = "0.12.0"
+tokio = { version = "1", features = ["rt","sync","net","time","macros"] }
+libloading = "0.9"
+zeroize = "1"
+rustls = "0.23"
+serde = {version = "1",features = ["derive"]}
+serde_json = "1"
+sha2 = "0.10"
+aws-lc-rs = {version = "1.20.0", default-features = false, features = ["aws-lc-sys"]}
+x509-parser = "0.18"
+png = { version = "0.18", optional = true }
+ironrdp-server = {version = "=0.15.0", default-features = false, features = ["rustls-aws-lc-rs","egfx"], optional = true }
+ironrdp-egfx = {version = "=0.6.0", optional = true}
+ironrdp-displaycontrol = {version = "0.12.0", optional = true}
+tokio-rustls = {version = "0.26", optional = true}
+rcgen = {version = "0.14", optional = true}
+async-trait = {version = "0.1", optional = true}
+directories = "6"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.13.2", features = ["randr","xinerama"] }
+
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dev-dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+zip = { version = "8.6", default-features = false, features = ["deflate"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Com","Win32_UI_Shell","Win32_UI_Shell_Common", "Win32_Security_Credentials", "Win32_UI_Controls_Dialogs", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tar = "0.4"
+flate2 = "1"
+security-framework = "3"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSScreen", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSGeometry"] }

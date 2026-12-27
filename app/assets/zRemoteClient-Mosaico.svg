@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" role="img" aria-labelledby="name">
+  <title id="name">zRemoteClient · Mosaico</title>
+  <rect x="2" y="2" width="28" height="28" rx="5.5" fill="#A78BFA"/>
+  <g fill="#7C3AED">
+    <rect x="33" y="2" width="28" height="28" rx="5.5"/>
+    <rect x="2" y="33" width="28" height="28" rx="5.5"/>
+  </g>
+  <path fill="#44D69B" d="M33 33 60.5 43.25 52 47.5 62.5 58 58 62.5 47.5 52 43.25 60.5Z"/>
+</svg>
