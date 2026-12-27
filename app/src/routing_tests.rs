@@ -480,7 +480,7 @@ fn tab_menu_opens_the_right_profile_or_creates_one_only_when_chosen() {
             ..Default::default()
         },
     ];
-    key(&mut a, Code::KeyT, true, false, M::CTRL);
+    key(&mut a, Code::KeyT, true, false, M::COMMAND);
     key(&mut a, Code::ArrowDown, true, false, M::empty());
     key(&mut a, Code::Enter, true, false, M::empty());
     assert!(a.form_open && a.editing == Some(1) && a.desk.tab_menu.is_none());
